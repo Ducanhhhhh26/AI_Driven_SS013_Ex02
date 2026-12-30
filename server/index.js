@@ -14,6 +14,28 @@ import {db} from './db.js';
 
 const distDir = resolve(fileURLToPath(new URL('../dist', import.meta.url)));
 const port = Number(process.env.PORT) || 5191;
+const MAX_BODY_BYTES = 64 * 1024;
+
+class PayloadTooLargeError extends Error {
+  constructor() {
+    super('Dữ liệu gửi lên quá lớn (tối đa 64KB)');
+    this.status = 413;
+  }
+}
+
+async function readRequestBody(request, maxBytes = MAX_BODY_BYTES) {
+  const chunks = [];
+  let totalBytes = 0;
+  for await (const chunk of request) {
+    const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+    totalBytes += buf.length;
+    if (totalBytes > maxBytes) {
+      throw new PayloadTooLargeError();
+    }
+    chunks.push(buf);
+  }
+  return Buffer.concat(chunks).toString('utf8');
+}
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -105,8 +127,15 @@ createServer(async (request, response) => {
   }
 
   if (request.method === 'POST' && url.pathname === '/api/bookings') {
-    let raw = '';
-    for await (const chunk of request) raw += chunk;
+    let raw;
+    try {
+      raw = await readRequestBody(request);
+    } catch (error) {
+      if (error instanceof PayloadTooLargeError) {
+        return send(response, 413, {error: error.message});
+      }
+      throw error;
+    }
     let body;
     try {
       body = JSON.parse(raw) || {};
@@ -199,8 +228,15 @@ createServer(async (request, response) => {
   const cancelMatch = url.pathname.match(/^\/api\/bookings\/(\d+)\/cancel$/);
   if ((request.method === 'PATCH' || request.method === 'POST') && cancelMatch) {
     const bookingId = Number(cancelMatch[1]);
-    let raw = '';
-    for await (const chunk of request) raw += chunk;
+    let raw;
+    try {
+      raw = await readRequestBody(request);
+    } catch (error) {
+      if (error instanceof PayloadTooLargeError) {
+        return send(response, 413, {error: error.message});
+      }
+      throw error;
+    }
     let scope = 'single';
     if (raw.trim()) {
       let parsed;
@@ -249,8 +285,15 @@ createServer(async (request, response) => {
   const rescheduleMatch = url.pathname.match(/^\/api\/bookings\/(\d+)\/reschedule$/);
   if (request.method === 'PATCH' && rescheduleMatch) {
     const bookingId = Number(rescheduleMatch[1]);
-    let raw = '';
-    for await (const chunk of request) raw += chunk;
+    let raw;
+    try {
+      raw = await readRequestBody(request);
+    } catch (error) {
+      if (error instanceof PayloadTooLargeError) {
+        return send(response, 413, {error: error.message});
+      }
+      throw error;
+    }
     let payload;
     try {
       payload = (raw.trim() && JSON.parse(raw)) || {};

@@ -56,4 +56,10 @@ describe('Booking API safety', () => {
     });
     assert.equal(moved.status, 409);
   });
+
+  it('rejects oversized request bodies (> 64KB) with 413 and stays alive', async () => {
+    const huge = JSON.stringify({...valid, extra: 'A'.repeat(128 * 1024)});
+    assert.equal((await post(huge)).status, 413);
+    assert.equal((await server.api('/api/health')).status, 200);
+  });
 });
