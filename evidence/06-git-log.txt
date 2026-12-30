@@ -1,0 +1,5 @@
+﻿* 6378479 (draft/sabotage-cancel-deletes-row) chore(draft): intentionally break soft-cancel to prove release gate
+* 8753704 (HEAD -> master) fix(gate-g3): reject overly long title and owner fields with 400
+* 394b208 fix(gate-g2): reject oversized HTTP request bodies over 64KB with 413
+* 11b33f4 feat: add release gate specification and runner script
+* 95dc655 chore: starting point
