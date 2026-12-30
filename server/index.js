@@ -15,6 +15,8 @@ import {db} from './db.js';
 const distDir = resolve(fileURLToPath(new URL('../dist', import.meta.url)));
 const port = Number(process.env.PORT) || 5191;
 const MAX_BODY_BYTES = 64 * 1024;
+const MAX_TITLE_LENGTH = 200;
+const MAX_OWNER_LENGTH = 100;
 
 class PayloadTooLargeError extends Error {
   constructor() {
@@ -159,6 +161,11 @@ createServer(async (request, response) => {
     const room = db.prepare('SELECT id FROM rooms WHERE id = ?').get(Number(roomId) || 0);
     if (!room || !isFilled(owner) || !isFilled(title) || !isValidDate || !isValidTimeRange(startTime, endTime)) {
       return send(response, 400, {error: 'Thông tin chưa hợp lệ'});
+    }
+    if (title.trim().length > MAX_TITLE_LENGTH || owner.trim().length > MAX_OWNER_LENGTH) {
+      return send(response, 400, {
+        error: `Tiêu đề tối đa ${MAX_TITLE_LENGTH} ký tự và tên người đặt tối đa ${MAX_OWNER_LENGTH} ký tự`,
+      });
     }
 
     const clashStmt = db.prepare(

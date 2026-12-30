@@ -62,4 +62,9 @@ describe('Booking API safety', () => {
     assert.equal((await post(huge)).status, 413);
     assert.equal((await server.api('/api/health')).status, 200);
   });
+
+  it('rejects overly long title (> 200 chars) or owner (> 100 chars) with 400', async () => {
+    assert.equal((await post(JSON.stringify({...valid, title: 'T'.repeat(201)}))).status, 400);
+    assert.equal((await post(JSON.stringify({...valid, owner: 'N'.repeat(101)}))).status, 400);
+  });
 });
